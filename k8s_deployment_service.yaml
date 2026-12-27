@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devsecops
+  namespace: numeric-app-dev
+  labels:
+    app.kubernetes.io/name: numeric-app
+    app.kubernetes.io/component: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: numeric-app
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: numeric-app
+        app.kubernetes.io/component: api
+    spec:
+      serviceAccountName: numeric-app
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: devsecops-container
+          # Jenkins replaces this placeholder digest through Helm values.
+          # The tag alone is never trusted for deployment.
+          image: registry.example.com/numeric-app@sha256:REPLACE_ME_IMAGE_DIGEST
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            privileged: false
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            # Spring Boot and Tomcat need one narrow writable temporary path.
+            # The rest of the root filesystem stays read-only.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devsecops-svc
+  namespace: numeric-app-dev
+  labels:
+    app.kubernetes.io/name: numeric-app
+    app.kubernetes.io/component: api
+spec:
+  # ClusterIP keeps the service inside the cluster. Public HTTPS access is
+  # provided by the approved Ingress or Gateway, never by NodePort.
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: numeric-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,29 @@
+# Build output
+target/
+*.class
+*.jar
+
+# Pipeline evidence and scanner caches
+reports/
+sbom/
+provenance/
+cis-evidence/
+.cache/
+.trivy/
+dependency-check-data/
+talisman_report/
+
+# Local secrets must never be committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*
+
+# Editor and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store

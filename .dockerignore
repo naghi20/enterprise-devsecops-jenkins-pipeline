@@ -1,0 +1,31 @@
+# Version-control and editor data must never enter the image.
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+
+# Local secrets and credentials must never enter the image context.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+credentials*
+secrets/
+
+# Pipeline evidence belongs in Jenkins artifacts, not in the image.
+reports/
+sbom/
+provenance/
+talisman_report/
+*.log
+
+# Scanner caches and local tool data stay on the agent.
+.cache/
+.trivy/
+dependency-check-data/
+
+# Maven output is excluded, except the one tested JAR file.
+target/*
+!target/numeric-app.jar

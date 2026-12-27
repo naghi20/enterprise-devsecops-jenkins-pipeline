@@ -1,0 +1,16 @@
+# Replace the team handles with your real review teams.
+# A change to a security gate requires security review.
+
+Jenkinsfile                 @REPLACE_ME_ORG/devsecops-team
+Dockerfile                  @REPLACE_ME_ORG/devsecops-team
+.dockerignore               @REPLACE_ME_ORG/devsecops-team
+pom.xml                     @REPLACE_ME_ORG/app-team @REPLACE_ME_ORG/devsecops-team
+opa-docker-security.rego    @REPLACE_ME_ORG/devsecops-team
+opa-k8s-security.rego       @REPLACE_ME_ORG/devsecops-team
+k8s_deployment_service.yaml @REPLACE_ME_ORG/devsecops-team
+charts/                     @REPLACE_ME_ORG/platform-team @REPLACE_ME_ORG/devsecops-team
+trivy-docker-image-scan.sh  @REPLACE_ME_ORG/devsecops-team
+integration-test.sh         @REPLACE_ME_ORG/app-team
+integration-test-PROD.sh    @REPLACE_ME_ORG/app-team @REPLACE_ME_ORG/devsecops-team
+zap.sh                      @REPLACE_ME_ORG/devsecops-team
+cis-evidence-check.sh       @REPLACE_ME_ORG/platform-team @REPLACE_ME_ORG/devsecops-team

@@ -1,0 +1,60 @@
+replicaCount: 2
+
+image:
+  repository: registry.example.com/numeric-app
+  tag: ""
+  # Required. Jenkins injects the signed digest, for example sha256:abc123...
+  digest: ""
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: numeric-app
+  automountServiceAccountToken: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  privileged: false
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: "250m"
+    memory: "512Mi"
+  limits:
+    cpu: "1000m"
+    memory: "1Gi"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+probes:
+  readinessPath: /actuator/health/readiness
+  livenessPath: /actuator/health/liveness
+
+networkPolicy:
+  enabled: true
+  # Replace with the namespace label of your approved Ingress or Gateway.
+  ingressNamespaceLabel:
+    kubernetes.io/metadata.name: REPLACE_ME_INGRESS_NAMESPACE
+  # Replace with the database port the application truly needs, or remove
+  # the database egress rule when the application has no database.
+  databasePort: 5432
+
+tmpSizeLimit: 256Mi

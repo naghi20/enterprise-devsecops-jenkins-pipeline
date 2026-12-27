@@ -1,0 +1,9 @@
+apiVersion: v2
+name: numeric-app
+description: Numeric application deployed by the enterprise DevSecOps pipeline
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+maintainers:
+  - name: REPLACE_ME_TEAM_NAME
+    email: replace-me-team@example.com

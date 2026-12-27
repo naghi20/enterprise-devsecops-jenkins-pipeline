@@ -117,3 +117,40 @@ Jenkins must provide the Pipeline, Git, Credentials Binding, JUnit, JaCoCo, PIT 
 ## Change control
 
 Update `CHANGELOG.md` in the same pull request as any pipeline, policy, chart, script, or application change. A change to a security gate requires DevSecOps review, and a change to production approval, signing, registry, or cluster access requires security and platform review.
+
+
+## Data Flow
+
+```mermaid
+flowchart TD
+    GIT["Git repository<br/>reviewed commit and immutable image tag"] --> JENKINS["Jenkins enterprise pipeline"]
+    JENKINS --> MAVEN["Maven build<br/>executable JAR"]
+    MAVEN --> TESTS["JUnit tests · JaCoCo coverage · PIT mutation testing"]
+    TESTS --> SONAR["SonarQube SAST and quality gate"]
+    SONAR --> SUPPLY["OWASP Dependency-Check · Trivy<br/>OPA Conftest Dockerfile policy"]
+    SUPPLY --> IMAGE["Container image build and final Trivy scan"]
+    IMAGE --> REGISTRY["Private container registry<br/>immutable image digest"]
+    REGISTRY --> SBOM["Syft SPDX SBOM and provenance attestation"]
+    SBOM --> COSIGN["Cosign image signing and signature verification"]
+    COSIGN --> K8SPOLICY["OPA Conftest Kubernetes policy<br/>Kubesec scoring · Trivy misconfiguration scan"]
+    K8SPOLICY --> HELMDEV["Helm deployment to DEV<br/>signed digest and rollout verification"]
+    HELMDEV --> INTEGRATION["DEV integration tests<br/>HTTPS readiness and business endpoint"]
+    INTEGRATION --> ZAP["OWASP ZAP DAST<br/>HTML and JSON evidence"]
+    ZAP --> APPROVAL["Controlled production approval"]
+    APPROVAL --> CIS["CIS Kubernetes benchmark evidence"]
+    CIS --> HELMPROD["Helm deployment to PROD<br/>same signed image digest"]
+    HELMPROD --> PRODTEST["PROD integration tests and monitoring"]
+    PRODTEST --> SLACK["Slack notification<br/>stage results and release evidence"]
+    JENKINS -.->|"Failure at any gate"| SLACK
+```
+
+1. **Source and orchestration:** A reviewed Git commit triggers Jenkins, which derives the image tag from the full commit SHA so every artifact, report, and deployment can be traced to exact source code.
+2. **Build and test evidence:** Jenkins builds the service with Maven, then runs JUnit tests, JaCoCo line-coverage measurement, and PIT mutation testing to verify both behavior and test effectiveness before promotion.
+3. **Code and supply-chain gates:** SonarQube performs SAST and enforces the quality gate. OWASP Dependency-Check scans libraries, Trivy scans the pinned base image, and OPA Conftest enforces Dockerfile policy in parallel; every branch must pass.
+4. **Signed, traceable artifact:** Jenkins builds the final container image, rescans it with Trivy, pushes it to the private registry, captures the immutable digest, generates an SPDX SBOM with Syft, attaches SBOM and provenance attestations, and signs and verifies the digest with Cosign.
+5. **Kubernetes policy assurance:** Before deployment, OPA Conftest checks the Kubernetes manifests against enterprise policy, Kubesec scores the Deployment, and Trivy checks Kubernetes misconfiguration in parallel.
+6. **DEV deployment and verification:** Helm deploys the signed image digest to the DEV namespace, Jenkins verifies rollout status, and integration tests confirm HTTPS readiness and the expected business-endpoint response. Failure triggers rollback.
+7. **Dynamic security testing:** OWASP ZAP baseline DAST tests the running DEV application from the outside within the approved scope and produces HTML and JSON evidence for security review.
+8. **Controlled production promotion:** Production release requires explicit approval and current CIS Kubernetes benchmark evidence, ensuring the target cluster compliance posture is reviewed before promotion.
+9. **PROD deployment and monitoring:** Helm promotes the same signed image digest to PROD, production integration tests verify the service, and monitoring confirms health and release stability.
+10. **Notification and audit trail:** Slack notifications report stage outcomes, failures, and release status through the shared library, while Jenkins retains the build, scan, SBOM, signature, deployment, and compliance evidence for audit.
